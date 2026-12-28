@@ -1,0 +1,11 @@
+flowchart LR
+    R([Recepcionista])
+    P["Program"]
+    C["clinica:Clinica"]
+    V["veterinario:Veterinario"]
+
+    R -->|"1: Informar nome e CRMV"| P
+    P -->|"2: Criar Veterinario(nome, crmv)"| V
+    P -->|"3: CadastrarVeterinario(veterinario)"| C
+    C -.->|"3.1: Sucesso ou erro de cadastro"| P
+    P -.->|"4: Confirmar cadastro ou solicitar correção"| R

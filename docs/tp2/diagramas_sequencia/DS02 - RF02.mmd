@@ -1,0 +1,18 @@
+sequenceDiagram
+    actor R as Recepcionista
+    participant P as Program
+    participant C as clinica:Clinica
+
+    R->>P: Informar dados do animal
+    P->>C: CadastrarAnimal(nome, especie, idade, nomeTutor, telefoneTutor)
+
+    alt Dados válidos
+        create participant A as animal:Animal
+        C->>A: Criar Animal(codigo, nome, especie, idade, nomeTutor, telefoneTutor)
+        Note over C: Adiciona o animal à lista e incrementa o contador
+        C-->>P: Animal cadastrado
+        P-->>R: Exibir confirmação e código
+    else Dados inválidos
+        C-->>P: Erro de cadastro
+        P-->>R: Informar erro e solicitar correção
+    end

@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor R as Recepcionista
+    participant P as Program
+    participant C as clinica:Clinica
+    participant Q as consulta:Consulta
+
+    R->>P: Solicitar cancelamento
+    P->>C: ListarConsultasAgendadas()
+    C-->>P: Lista de consultas
+    P-->>R: Exibir consultas agendadas
+    R->>P: Informar código da consulta
+    P->>C: BuscarConsulta(codigo)
+    C-->>P: Consulta encontrada ou erro
+
+    alt Consulta encontrada e agendada
+        P-->>R: Solicitar confirmação
+        R->>P: Confirmar cancelamento
+        P->>Q: Cancelar()
+        Note over Q: Valida situação e altera para Cancelada
+        Q-->>P: Sucesso
+        P-->>R: Confirmar cancelamento
+    else Consulta inexistente ou situação inválida
+        P-->>R: Informar erro
+    end

@@ -1,0 +1,21 @@
+flowchart LR
+    R([Recepcionista])
+    P["Program"]
+    C["clinica:Clinica"]
+    Q["consulta:Consulta"]
+
+    R -->|"1: Informar código do animal"| P
+    P -->|"2: BuscarAnimal(codigo)"| C
+    C -.->|"2.1: Animal ou erro"| P
+
+    R -->|"3: Informar CRMV"| P
+    P -->|"4: BuscarVeterinario(crmv)"| C
+    C -.->|"4.1: Veterinario ou erro"| P
+
+    R -->|"5: Informar data e horário"| P
+    P -->|"6: AgendarConsulta(animal, veterinario, dataHora)"| C
+    C -->|"6.1: ValidarAgendamento(veterinario, dataHora)"| C
+    C -->|"6.2: Se válido, criar Consulta"| Q
+    C -.->|"6.3: Consulta ou erro"| P
+    P -.->|"7: Confirmar agendamento ou informar erro"| R
+    P -.->|"2.2 ou 4.2: Se não encontrado, informar erro"| R

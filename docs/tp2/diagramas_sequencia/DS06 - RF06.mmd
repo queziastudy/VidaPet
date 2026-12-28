@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor V as Veterinário
+    participant P as Program
+    participant C as clinica:Clinica
+    participant Q as consulta:Consulta
+
+    V->>P: Informar CRMV
+    P->>C: BuscarVeterinario(crmv)
+    C-->>P: Veterinario encontrado ou erro
+
+    break Veterinário não encontrado
+        P-->>V: Informar erro de identificação
+    end
+
+    P->>C: ListarConsultasDoVeterinario(veterinario)
+    C-->>P: Lista de consultas agendadas
+    P-->>V: Exibir consultas
+    V->>P: Informar código da consulta
+    P->>C: BuscarConsulta(codigo)
+    C-->>P: Consulta encontrada ou erro
+
+    alt Consulta agendada e vinculada ao veterinário
+        P-->>V: Exibir consulta e solicitar observações
+        V->>P: Informar observações
+        P-->>V: Solicitar confirmação
+        V->>P: Confirmar conclusão
+        P->>Q: Realizar(veterinario, observacoes)
+        Note over Q: Valida situação e veterinário responsável
+        Note over Q: Registra observações e altera situação para Realizada
+        Q-->>P: Sucesso
+        P-->>V: Confirmar atendimento
+    else Consulta inexistente ou inválida
+        P-->>V: Informar erro
+    end

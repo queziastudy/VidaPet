@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor V as Veterinário
+    participant P as Program
+    participant C as clinica:Clinica
+
+    V->>P: Informar CRMV
+    P->>C: BuscarVeterinario(crmv)
+    C-->>P: Veterinario encontrado ou erro
+
+    alt Veterinário encontrado
+        P->>C: ConsultarAgendaDoDia(veterinario)
+        Note over C: Filtra por veterinário, data atual e situação Agendada
+        C-->>P: Lista de consultas
+
+        alt Existem consultas
+            P-->>V: Exibir horários e animais
+        else Agenda vazia
+            P-->>V: Informar ausência de consultas
+        end
+    else Veterinário não encontrado
+        P-->>V: Informar CRMV não encontrado
+    end

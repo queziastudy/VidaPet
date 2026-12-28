@@ -1,0 +1,11 @@
+flowchart LR
+    R([Recepcionista])
+    P["Program"]
+    C["clinica:Clinica"]
+    A["animal:Animal"]
+
+    R -->|"1: Informar dados do animal"| P
+    P -->|"2: CadastrarAnimal(dados)"| C
+    C -->|"2.1: Se válido, criar Animal(codigo, dados)"| A
+    C -.->|"2.2: Animal cadastrado ou erro"| P
+    P -.->|"3: Exibir confirmação e código ou solicitar correção"| R

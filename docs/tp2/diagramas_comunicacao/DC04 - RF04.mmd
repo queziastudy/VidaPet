@@ -1,0 +1,19 @@
+flowchart LR
+    R([Recepcionista])
+    P["Program"]
+    C["clinica:Clinica"]
+    Q["consulta:Consulta"]
+
+    R -->|"1: Solicitar cancelamento"| P
+    P -->|"2: ListarConsultasAgendadas()"| C
+    C -.->|"2.1: Lista de consultas"| P
+    P -.->|"3: Exibir consultas"| R
+    R -->|"4: Informar código"| P
+    P -->|"5: BuscarConsulta(codigo)"| C
+    C -.->|"5.1: Consulta ou erro"| P
+    P -.->|"6: Se válida, solicitar confirmação"| R
+    R -->|"7: Confirmar cancelamento"| P
+    P -->|"8: Cancelar()"| Q
+    Q -.->|"8.1: Sucesso"| P
+    P -.->|"9: Confirmar cancelamento"| R
+    P -.->|"5.2: Se inválida, informar erro"| R

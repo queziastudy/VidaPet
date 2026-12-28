@@ -1,235 +1,358 @@
-﻿using System;
 using System.Globalization;
 
-namespace VidaPet
-{
-    class VidaPet
-    {
-        static void Main(string[] args) {
+namespace VidaPet;
 
-            int opcao;
+public class Program {
+    public static void Main() {
+        Clinica clinica = new Clinica();
+        Usuario recepcionista = new Recepcionista("Recepção");
 
-            string nomeVet = "";
-            string crmv = "";
+        try {
+            while (true) {
+                Console.WriteLine("\n========== VIDAPET ==========");
+                Console.WriteLine("1 - Recepcionista");
+                Console.WriteLine("2 - Veterinário");
+                Console.WriteLine("0 - Sair");
+                int perfil = LerInteiro("Escolha o perfil: ");
+                if (perfil == 0) {
+                    return;
+                }
+                if (perfil == 1) ExecutarMenu(recepcionista, clinica);
+                else if (perfil == 2) {
+                    Veterinario? veterinario = SelecionarVeterinario(clinica, false);
+                    if (veterinario != null) ExecutarMenu(veterinario, clinica);
+                } else Console.WriteLine("Opção inválida. Escolha 0, 1 ou 2.");
+            }
+        } catch (EndOfStreamException) {
+            Console.WriteLine("\nEntrada encerrada. Saindo do VidaPet...");
+        }
+    }
 
-            string nomeAnimal = "";
-            string especie = "";
-            double idade;
-            string nomeTutor = "";
-            string telefoneTutor = "";
-            do {
-                ExibirMenu();
-                opcao = ObterOpcao();
+    private static void ExecutarMenu(Usuario usuario, Clinica clinica) {
+        while (true) {
+            Console.WriteLine($"\n=== Menu - {usuario.Nome} ===");
 
-                switch (opcao) {
-                    case 1:
-                        CadastrarVeterinario(out nomeVet, out crmv);
+            foreach (string opcao in usuario.ObterOpcoesMenu())
+                Console.WriteLine(opcao);
 
-                        Console.WriteLine($"O(a) Veterinário(a) {nomeVet}, CRMV {crmv} foi cadastrado(a) com sucesso!");
-                        break;
-                    case 2:
-                        CadastrarAnimal(out nomeAnimal, out especie, out idade, out nomeTutor, out telefoneTutor);
+            int escolha = LerInteiro("Escolha uma opção: ");
+            if (escolha == 0) {
+                return;
+            }
 
-                        Console.WriteLine("--- Animal cadastrado com sucesso ---");
-                        Console.WriteLine($"Nome: {nomeAnimal}\nEspécie: {especie}\nIdade: {idade}\nTutor(a): {nomeTutor}\nContato: {telefoneTutor}");
+            try {
+                if (usuario is Recepcionista) {
+                    switch (escolha) {
+                        case 1: CadastrarVeterinario(clinica); break;
+                        case 2: CadastrarAnimal(clinica); break;
+                        case 3: AgendarConsulta(clinica); break;
+                        case 4: CancelarConsulta(clinica); break;
+                        default: Console.WriteLine("Opção inválida. Escolha uma opção do menu."); break;
+                    }
+                } else if (usuario is Veterinario veterinario) {
+                    switch (escolha) {
+                        case 1: ExibirConsultas(clinica.ConsultarAgendaDoDia(veterinario)); break;
+                        case 2: RegistrarConsultaRealizada(clinica, veterinario); break;
+                        default: Console.WriteLine("Opção inválida. Escolha uma opção do menu."); break;
+                    }
+                }
+            } catch (ArgumentException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            } catch (InvalidOperationException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            } catch (KeyNotFoundException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            }
+        }
+    }
 
-                        break;
-                    case 3:
-                        string nomeAnimalAtendimento;
-                        string crmvVeterinarioAtendendo;
-                        DateTime dataHoraAtendimento;
+    private static void CadastrarVeterinario(Clinica clinica) {
+        Console.WriteLine("\n=== CADASTRO DE VETERINÁRIO ===");
 
-                        if (string.IsNullOrEmpty(crmv)) {
-                            Console.WriteLine("--- Nenhum veterinário cadastrado. ---");
-                            break;
-                        }
+        string nome;
+        do {
+            nome = LerTexto("Nome do veterinário (0 - Voltar): ");
+            if (nome == "0") {
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(nome)) {
+                Console.WriteLine("Informe um nome válido.");
+            }
+        } while (string.IsNullOrWhiteSpace(nome));
 
-                        if (string.IsNullOrEmpty(nomeAnimal))
-                        {
-                            Console.WriteLine("--- Nenhum animal cadastrado. ---");
-                            break;
-                        }
+        do {
+            string crmv = LerTexto("CRMV (0 - Voltar): ");
+            if (crmv == "0") {
+                return;
+            }
+            try {
+                Veterinario veterinario = new Veterinario(nome, crmv);
+                clinica.CadastrarVeterinario(veterinario);
+                Console.WriteLine($"Veterinário {veterinario.Nome}, CRMV {veterinario.Crmv}, cadastrado com sucesso!");
+                return;
+            } catch (ArgumentException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            } catch (InvalidOperationException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            }
+        } while (true);
+    }
 
-                        AgendarConsulta(nomeAnimal, crmv, out nomeAnimalAtendimento, out crmvVeterinarioAtendendo, out dataHoraAtendimento);
+    private static void CadastrarAnimal(Clinica clinica) {
+        Console.WriteLine("\n=== CADASTRO DE ANIMAL ===");
 
-                        Console.WriteLine();
-                        Console.WriteLine("--- Consulta agendada com sucesso! ---");
-                        Console.WriteLine($"Animal: {nomeAnimalAtendimento}\nCRMV do Veterinário: {crmvVeterinarioAtendendo}\nData e hora: {dataHoraAtendimento:dd/MM/yyyy HH:mm}");
+        string nome;
+        do {
+            nome = LerTexto("Nome do animal (0 - Voltar): ");
+            if (nome == "0") {
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(nome)) {
+                Console.WriteLine("Informe o nome do animal.");
+            }
+        } while (string.IsNullOrWhiteSpace(nome));
 
-                        break;
+        int especie;
+        do {
+            especie = LerInteiro("Espécie (1 - Cão | 2 - Gato): ");
+            if (especie != 1 && especie != 2) {
+                Console.WriteLine("Escolha 1 ou 2.");
+            }
+        } while (especie != 1 && especie != 2);
 
-                        /*
-                    case 4:
-                        Console.WriteLine();
-                        Console.WriteLine("=== Consultar Agenda Diária ===");
+        int idade;
+        do {
+            idade = LerInteiro("Idade em anos completos: ");
+            if (idade < 0) {
+                Console.WriteLine("A idade não pode ser negativa.");
+            }
+        } while (idade < 0);
 
-                        break;
+        string tutor;
+        do {
+            tutor = LerTexto("Nome do tutor: ");
+            if (string.IsNullOrWhiteSpace(tutor)) {
+                Console.WriteLine("Informe o nome do tutor.");
+            }
+        } while (string.IsNullOrWhiteSpace(tutor));
 
-                    case 5:
-                        Console.WriteLine();
-                        Console.WriteLine("=== Registrar Consulta Realizada ===");
+        do {
+            string telefone = LerTexto("Telefone do tutor (0 - Voltar): ");
+            if (telefone == "0") {
+                return;
+            }
+            try {
+                Animal animal = clinica.CadastrarAnimal(nome, especie == 1 ? Especie.Cao : Especie.Gato, idade, tutor, telefone);
+                Console.WriteLine($"Animal {animal.Nome} cadastrado com sucesso! Código: {animal.Codigo}.");
+                return;
+            } catch (ArgumentException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            }
+        } while (true);
+    }
 
-                        break;
-                        */
+    private static void AgendarConsulta(Clinica clinica) {
+        Console.WriteLine("\n=== AGENDAMENTO DE CONSULTA ===");
 
-                    case 0:
-                        Console.WriteLine();
-                        Console.WriteLine("Saindo...");
-                        break;
+        if (clinica.ListarAnimais().Count == 0) {
+            Console.WriteLine("Nenhum animal cadastrado.");
+            if (Confirmar("Cadastrar animal agora?")) CadastrarAnimal(clinica);
+            return;
+        }
+        if (clinica.ListarVeterinarios().Count == 0) {
+            Console.WriteLine("Nenhum veterinário cadastrado.");
+            if (Confirmar("Cadastrar veterinário agora?")) CadastrarVeterinario(clinica);
+            return;
+        }
 
-                    default: 
-                        Console.WriteLine(">>> Opção inválida. Tente Novamente. <<<");
-                        break;
+        Animal? animal = SelecionarAnimal(clinica);
+        if (animal == null) {
+            return;
+        }
+        Veterinario? veterinario = SelecionarVeterinario(clinica, true);
+        if (veterinario == null) {
+            return;
+        }
+
+        do {
+            try {
+                DateTime? dataHora = LerDataHora();
+                if (dataHora == null) {
+                    return;
+                }
+                Consulta consulta = clinica.AgendarConsulta(animal, veterinario, dataHora.Value);
+                Console.WriteLine($"Consulta {consulta.Codigo} agendada com sucesso!");
+                ExibirConsultas(new List<Consulta> { consulta });
+                return;
+            } catch (ArgumentException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            } catch (InvalidOperationException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            }
+        } while (true);
+    }
+
+    private static Animal? SelecionarAnimal(Clinica clinica) {
+        while (true) {
+            Console.WriteLine("\n=== ANIMAIS CADASTRADOS ===");
+            foreach (Animal animal in clinica.ListarAnimais())
+                Console.WriteLine($"{animal.Codigo} - {animal.Nome} (Tutor: {animal.NomeTutor})");
+            int codigo = LerInteiro("\nCódigo do animal (0 - Voltar): ");
+            if (codigo == 0) {
+                return null;
+            }
+            try {
+                return clinica.BuscarAnimal(codigo);
+            } catch (KeyNotFoundException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+                if (Confirmar("Cadastrar un novo animal?")) {
+                    CadastrarAnimal(clinica);
+                    return null;
                 }
             }
-            while (opcao != 0);
+        }
+    }
+
+    private static Veterinario? SelecionarVeterinario(Clinica clinica, bool permiteCadastro) {
+        if (clinica.ListarVeterinarios().Count == 0) {
+            Console.WriteLine("Nenhum veterinário cadastrado. Solicite o cadastro à recepção.");
+            return null;
+        }
+        while (true) {
+            Console.WriteLine("\n=== VETERINÁRIOS CADASTRADOS ===");
+            if (permiteCadastro)
+                foreach (Veterinario v in clinica.ListarVeterinarios())
+                    Console.WriteLine($"{v.Crmv} - {v.Nome}");
+            string crmv = LerTexto("\nCRMV (Enter vazio para voltar): ");
+            if (crmv == "") {
+                return null;
+            }
+            try {
+                return clinica.BuscarVeterinario(crmv);
+            } catch (KeyNotFoundException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+                if (permiteCadastro && Confirmar("Acessar o cadastro de veterinários?")) {
+                    CadastrarVeterinario(clinica);
+                    return null;
+                }
+            }
+        }
+    }
+
+    private static void CancelarConsulta(Clinica clinica) {
+        Console.WriteLine("\n=== CANCELAMENTO DE CONSULTA ===");
+
+        List<Consulta> agendadas = clinica.ListarConsultasAgendadas();
+        ExibirConsultas(agendadas);
+        if (agendadas.Count == 0) {
+            return;
+        }
+        Consulta? consulta = SelecionarConsulta(clinica, null);
+        if (consulta == null) {
+            return;
+        }
+        if (Confirmar($"Cancelar a consulta {consulta.Codigo}?")) {
+            consulta.Cancelar();
+            Console.WriteLine("Consulta cancelada com sucesso. Horário liberado.");
+        } else Console.WriteLine("Cancelamento não confirmado. Nenhuma alteração realizada.");
+    }
+
+    private static void RegistrarConsultaRealizada(Clinica clinica, Veterinario veterinario) {
+        Console.WriteLine("\n=== REGISTRO DE CONSULTA REALIZADA ===");
+
+        List<Consulta> agendadas = clinica.ListarConsultasDoVeterinario(veterinario);
+        ExibirConsultas(agendadas);
+        if (agendadas.Count == 0) {
+            return;
+        }
+        Consulta? consulta = SelecionarConsulta(clinica, veterinario);
+        if (consulta == null) {
+            return;
+        }
+        ExibirConsultas(new List<Consulta> { consulta });
+        string observacoes = LerTexto("Observações do atendimento: ");
+        if (Confirmar("Confirmar conclusão do atendimento?")) {
+            consulta.Realizar(veterinario, observacoes);
+            Console.WriteLine("Consulta registrada como realizada com sucesso!");
+        } else Console.WriteLine("Conclusão não confirmada. Nenhuma alteração realizada.");
+    }
+
+    private static Consulta? SelecionarConsulta(Clinica clinica, Veterinario? veterinario) {
+        while (true) {
+            int codigo = LerInteiro("Código da consulta (0 - Voltar): ");
+            if (codigo == 0) {
+                return null;
+            }
+            try {
+                Consulta consulta = clinica.BuscarConsulta(codigo);
+                if (consulta.Situacao != SituacaoConsulta.Agendada) {
+                    throw new InvalidOperationException("A consulta não está agendada. Escolha outra consulta.");
+                }
+                if (veterinario != null && consulta.Veterinario != veterinario) {
+                    throw new InvalidOperationException("A consulta não pertence à sua agenda. Escolha outra consulta.");
+                }
+                return consulta;
+            } catch (KeyNotFoundException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            } catch (InvalidOperationException ex) {
+                Console.WriteLine($"Erro: {ex.Message}");
+            }
+        }
+    }
+
+    private static void ExibirConsultas(List<Consulta> consultas) {
+        if (consultas.Count == 0) {
+            Console.WriteLine("Não há consultas agendadas.");
+            return;
+        }
+        foreach (Consulta consulta in consultas.OrderBy(c => c.DataHora))
+            Console.WriteLine($"{consulta.Codigo} | {consulta.DataHora:dd/MM/yyyy HH:mm} | " +
+                $"Animal: {consulta.Animal.Nome} | Veterinário: {consulta.Veterinario.Nome} | {consulta.Situacao}");
+    }
+
+    private static string LerTexto(string mensagem) {
+        Console.Write(mensagem);
+        string? texto = Console.ReadLine();
+
+        if (texto == null) {
+            throw new EndOfStreamException();
         }
 
-        public static void ExibirMenu()
-        {
-            Console.WriteLine();
-            Console.WriteLine("========= Menu Inicial - VidaPet =========");
-            Console.WriteLine("1 - Cadastro de Veterinário");
-            Console.WriteLine("2 - Cadastro de Animal");
-            Console.WriteLine("3 - Agendamento de Consulta");
-            /*
-            Console.WriteLine("4 - Consulta de Agenda Diária");
-            Console.WriteLine("5 - Registro de Consulta Realizada");
-            */
-                        Console.WriteLine("0 - Sair");
+        return texto.Trim();
+    }
+
+    private static int LerInteiro(string mensagem) {
+        while (true) {
+            if (int.TryParse(LerTexto(mensagem), out int valor)) {
+                return valor;
+            }
+            Console.WriteLine("Entrada inválida. Informe um número inteiro.");
         }
+    }
 
-        public static int ObterOpcao() {
-
-            int opcao;
-            bool entradaValida;
-
-            do
-            {
-                Console.WriteLine();
-                Console.WriteLine("Escolha uma opção do menu: ");
-                string entrada = Console.ReadLine() ?? "";
-
-                entradaValida = int.TryParse(entrada, out opcao);
-
-                if (!entradaValida) {
-                    Console.WriteLine("Erro: Entrada Inválida. Tente novamente!");
-                }
-            } while (!entradaValida);
-
-
-            return opcao;
+    private static DateTime? LerDataHora() {
+        while (true) {
+            string entrada = LerTexto("Data e hora (dd/MM/yyyy HH:mm | 0 - Voltar): ");
+            if (entrada == "0") {
+                return null;
+            }
+            if (DateTime.TryParseExact(entrada, "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dataHora)) {
+                return dataHora;
+            }
+            Console.WriteLine("Data ou hora inválida. Utilize dd/MM/yyyy HH:mm.");
         }
+    }
 
-        static void CadastrarVeterinario(out string nomeVet, out string crmvVet) {
-            Console.WriteLine();
-            Console.WriteLine("=== Cadastrar Veterinário ===");
-
-            do
-            {
-                Console.WriteLine("Digite o NOME do veterinário ");
-                nomeVet = Console.ReadLine() ?? "";
-            } while (string.IsNullOrEmpty(nomeVet));
-
-            do
-            {
-                Console.WriteLine("Digite o CRMV do veterinário ");
-                crmvVet = Console.ReadLine() ?? "";
-            } while (string.IsNullOrEmpty(crmvVet));
-        }
-        
-        static void CadastrarAnimal(out string nomeAnimal, out string especieAnimal, out double idadeAnimal, out string nomeTutor, out string telefoneTutor)
-        {
-            Console.WriteLine();
-            Console.WriteLine("=== Cadastrar Animal ===");
-
-            do {
-                Console.WriteLine("Digite o NOME do animal");
-                nomeAnimal = Console.ReadLine() ?? "";
-
-            } while (string.IsNullOrEmpty(nomeAnimal));
-
-            do {
-                Console.WriteLine("Ecolha a ESPÉCIE do animal (1 - Cachorro | 2 - Gato)");
-                especieAnimal = Console.ReadLine() ?? "";
-
-                if (especieAnimal == "1") {
-                    especieAnimal = "Cachorro";
-                    Console.WriteLine($"Espécie selecionada: {especieAnimal}");
-                }
-                else if (especieAnimal == "2") {
-                    especieAnimal = "Gato";
-                    Console.WriteLine($"Espécie selecionada: {especieAnimal}");
-                }
-                else {
-                    Console.WriteLine($"Opção inválida.");
-                    especieAnimal = "";
-                }
-
-            } while (string.IsNullOrEmpty(especieAnimal));
-
-            do {
-                Console.WriteLine("Digite a IDADE do animal");
-            } while (!double.TryParse(Console.ReadLine(), out idadeAnimal) || idadeAnimal <= 0);
-
-            do {
-                Console.WriteLine("Digite o NOME do TUTOR");
-                nomeTutor = Console.ReadLine() ?? "";
-            } while (string.IsNullOrEmpty(nomeTutor));
-
-            do {
-                Console.WriteLine("Digite o TELEFONE do TUTOR");
-                telefoneTutor = Console.ReadLine() ?? "";
-            } while (string.IsNullOrEmpty(telefoneTutor) || (telefoneTutor.Length < 11 || telefoneTutor.Length > 14));
-        }
-    
-        static void AgendarConsulta(string nomeAnimalCadastrado, string crmvVeterinarioCadastrado, out string nomeAnimalConsulta, out string crmvVeterinarioConsulta, out DateTime dataHoraConsulta) {
-            nomeAnimalConsulta = "";
-            crmvVeterinarioConsulta = "";
-
-            Console.WriteLine();
-            Console.WriteLine("=== Agendar Consulta ===");
-
-            bool dataValida;
-
-            do {
-                Console.WriteLine("Digite o NOME do ANIMAL a ser atendido: ");
-                nomeAnimalConsulta = Console.ReadLine() ?? "";
-
-                if (string.IsNullOrEmpty(nomeAnimalConsulta)) {
-                    Console.WriteLine("O nome do animal não pode estar vazio.");
-                } else if (nomeAnimalConsulta != nomeAnimalCadastrado) {
-                    Console.WriteLine("Erro: Não foi encontrado um animal com esse nome.");
-                }
-
-            } while (string.IsNullOrEmpty(nomeAnimalConsulta) || nomeAnimalConsulta != nomeAnimalCadastrado);
-
-            do {
-                Console.WriteLine("Digite o CRMV do VETERINÁRIO a realizar o atendimento: ");
-                crmvVeterinarioConsulta = Console.ReadLine() ?? "";
-
-                if (string.IsNullOrEmpty(crmvVeterinarioConsulta)) {
-                    Console.WriteLine("Erro: O CRMV não pode estar vazio.");
-                } else if (crmvVeterinarioConsulta != crmvVeterinarioCadastrado) {
-                    Console.WriteLine("Erro: Não foi encontrado um veterinário com esse CRMV.");
-                }
-            } while (string.IsNullOrEmpty(crmvVeterinarioConsulta) || crmvVeterinarioConsulta != crmvVeterinarioCadastrado);
-
-            do {
-                Console.WriteLine("Digite a DATA e HORA da consulta (dd/MM/yyyy HH:mm): ");
-
-                string dataHoraDigitados = Console.ReadLine() ?? "";
-
-                dataValida = DateTime.TryParseExact(dataHoraDigitados, "dd/MM/yyyy HH:mm", null, DateTimeStyles.None, out dataHoraConsulta);
-
-                if (dataValida && dataHoraConsulta < DateTime.Now) {
-                    dataValida = false;
-                    Console.WriteLine("A consulta não pode ser marcada em uma data passada!");
-                } else if (!dataValida) {
-                    Console.WriteLine("Data ou hora inválida! Tente novamente.");
-                }
-            } while (!dataValida);
-
+    private static bool Confirmar(string mensagem) {
+        while (true) {
+            string resposta = LerTexto(mensagem + " (S/N): ").ToUpperInvariant();
+            if (resposta == "S") {
+                return true;
+            }
+            if (resposta == "N") {
+                return false;
+            }
+            Console.WriteLine("Informe S para sim ou N para não.");
         }
     }
 }

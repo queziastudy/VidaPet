@@ -1,0 +1,89 @@
+classDiagram
+    class Program {
+        +Main() void$
+    }
+
+    class Usuario {
+        <<Abstract>>
+        -nome: string
+        +ObterOpcoesMenu() string[]*
+    }
+
+    class Recepcionista {
+        +ObterOpcoesMenu() string[]
+    }
+
+    class Veterinario {
+        -crmv: string
+        +ObterOpcoesMenu() string[]
+    }
+
+    class Animal {
+        -codigo: int
+        -nome: string
+        -especie: Especie
+        -idade: int
+        -nomeTutor: string
+        -telefoneTutor: string
+    }
+
+    class Consulta {
+        -codigo: int
+        -animal: Animal
+        -veterinario: Veterinario
+        -dataHora: DateTime
+        -duracaoMinutos: int = 30
+        -situacao: SituacaoConsulta
+        -observacoes: string
+        +Cancelar() void
+        +Realizar(veterinario: Veterinario, observacoes: string) void
+        +ObterHorarioFinal() DateTime
+    }
+
+    class Clinica {
+        -animais: List~Animal~
+        -veterinarios: List~Veterinario~
+        -consultas: List~Consulta~
+        -proximoCodigoAnimal: int = 1
+        -proximoCodigoConsulta: int = 1
+        +CadastrarAnimal(nome: string, especie: Especie, idade: int, nomeTutor: string, telefoneTutor: string) Animal        
+        +CadastrarVeterinario(veterinario: Veterinario) void
+        +BuscarAnimal(codigo: int) Animal
+        +BuscarVeterinario(crmv: string) Veterinario
+        +BuscarConsulta(codigo: int) Consulta
+        +AgendarConsulta(animal: Animal, veterinario: Veterinario, dataHora: DateTime) Consulta
+        +ListarAnimais() List~Animal~
+        +ListarVeterinarios() List~Veterinario~
+        +ListarConsultasAgendadas() List~Consulta~
+        +ListarConsultasDoVeterinario(veterinario: Veterinario) List~Consulta~
+        +ConsultarAgendaDoDia(veterinario: Veterinario) List~Consulta~
+        -ValidarAgendamento(veterinario: Veterinario, dataHora: DateTime) void
+    }
+
+    class Especie {
+        <<Enumeration>>
+        Cao
+        Gato
+    }
+
+    class SituacaoConsulta {
+        <<Enumeration>>
+        Agendada
+        Realizada
+        Cancelada
+    }
+    Program ..> Clinica : utiliza
+    Program ..> Usuario : utiliza
+
+    Usuario <|-- Recepcionista
+    Usuario <|-- Veterinario
+
+    Clinica "1" --> "0..*" Animal : gerencia
+    Clinica "1" --> "0..*" Veterinario : gerencia
+    Clinica "1" --> "0..*" Consulta : gerencia
+
+    Consulta "0..*" --> "1" Animal : atende
+    Consulta "0..*" --> "1" Veterinario : responsavel
+
+    Animal --> Especie
+    Consulta --> SituacaoConsulta

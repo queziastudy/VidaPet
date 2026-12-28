@@ -1,0 +1,18 @@
+sequenceDiagram
+    actor R as Recepcionista
+    participant P as Program
+    participant C as clinica:Clinica
+
+    R->>P: Informar nome e CRMV
+    create participant V as veterinario:Veterinario
+    P->>V: Criar Veterinario(nome, crmv)
+    P->>C: CadastrarVeterinario(veterinario)
+
+    alt Cadastro válido
+        Note over C: Adiciona à lista de veterinários
+        C-->>P: Sucesso
+        P-->>R: Cadastro realizado
+    else Dados inválidos ou CRMV duplicado
+        C-->>P: Erro de cadastro
+        P-->>R: Informar erro e solicitar correção
+    end

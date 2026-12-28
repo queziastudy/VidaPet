@@ -1,0 +1,36 @@
+sequenceDiagram
+    actor R as Recepcionista
+    participant P as Program
+    participant C as clinica:Clinica
+
+    R->>P: Informar código do animal
+    P->>C: BuscarAnimal(codigo)
+    C-->>P: Animal encontrado ou erro
+
+    break Animal não encontrado
+        P-->>R: Informar erro de cadastro
+    end
+
+    R->>P: Informar CRMV
+    P->>C: BuscarVeterinario(crmv)
+    C-->>P: Veterinario encontrado ou erro
+
+    break Veterinário não encontrado
+        P-->>R: Informar erro de cadastro
+    end
+
+    R->>P: Informar data e horário
+    P->>C: AgendarConsulta(animal, veterinario, dataHora)
+    C->>C: ValidarAgendamento(veterinario, dataHora)
+
+    alt Agendamento válido
+        create participant Q as consulta:Consulta
+        C->>Q: Criar Consulta(codigo, animal, veterinario, dataHora)
+        Note over C,Q: Situação inicial Agendada e duração de 30 minutos
+        Note over C: Adiciona à lista e incrementa o contador
+        C-->>P: Consulta agendada
+        P-->>R: Confirmar agendamento
+    else Data inválida ou conflito de horário
+        C-->>P: Erro de agendamento
+        P-->>R: Informar motivo do erro
+    end

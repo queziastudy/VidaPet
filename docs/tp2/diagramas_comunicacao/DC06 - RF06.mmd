@@ -1,0 +1,23 @@
+flowchart LR
+    V([Veterinário])
+    P["Program"]
+    C["clinica:Clinica"]
+    Q["consulta:Consulta"]
+
+    V -->|"1: Informar CRMV"| P
+    P -->|"2: BuscarVeterinario(crmv)"| C
+    C -.->|"2.1: Veterinario ou erro"| P
+    P -->|"3: ListarConsultasDoVeterinario(veterinario)"| C
+    C -.->|"3.1: Lista de consultas agendadas"| P
+    P -.->|"4: Exibir consultas"| V
+    V -->|"5: Informar código"| P
+    P -->|"6: BuscarConsulta(codigo)"| C
+    C -.->|"6.1: Consulta ou erro"| P
+    P -.->|"7: Se válida, exibir consulta e solicitar observações"| V
+    V -->|"8: Informar observações"| P
+    P -.->|"9: Solicitar confirmação"| V
+    V -->|"10: Confirmar conclusão"| P
+    P -->|"11: Realizar(veterinario, observacoes)"| Q
+    Q -.->|"11.1: Sucesso"| P
+    P -.->|"12: Confirmar atendimento"| V
+    P -.->|"2.2 ou 6.2: Se inválido, informar erro"| V
